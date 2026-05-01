@@ -49,6 +49,6 @@ The key constraint: promotion only writes *new* pages, never modifies existing o
 
 ## What these three have in common
 
-All three remove a manual step from the loop. Capture, organisation, synthesis — each was a friction point in the local-vault pattern. Each is now automated.
+All three remove a manual step from the loop. Capture, organisation, synthesis — each one used to be friction. Each is now automated.
 
 What's left for the human: deciding what to think about. Which is the only thing worth keeping manual.

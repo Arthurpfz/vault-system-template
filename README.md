@@ -2,7 +2,7 @@
 
 > Architecture for an Obsidian knowledge vault that ingests itself. Bots capture, agents query, the vault grows on a weekly cron. No manual INBOX.
 
-This repo is the schema, skill examples, and architectural reference for the system described in [Stop typing into your second brain](https://arthurpfz.com/archive/stop-typing-second-brain).
+This repo is the schema, skill examples, and architectural reference for the system described in [A vault that ingests itself](https://arthurpfz.com/archive/stop-typing-second-brain).
 
 If you bookmark or star this, that's the signal to release the actual workflow JSONs, bot code, and docker-compose templates. Ping me on [X](https://x.com/arthurpfz).
 
@@ -48,7 +48,7 @@ Bots write, humans browse. Capture is automated; reading is human. The "INBOX fo
 
 ## Quick read
 
-- **[The article](https://arthurpfz.com/archive/stop-typing-second-brain)** — why this beats local-vault setups, the three patterns worth stealing
+- **[The article](https://arthurpfz.com/archive/stop-typing-second-brain)** — what the system does, why it's shaped this way, and the three patterns that hold it together
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)** — components, sync, agent loop
 - **[docs/vault-schema.md](./docs/vault-schema.md)** — folder structure, frontmatter, type conventions
 - **[skills/](./skills/)** — example markdown skills

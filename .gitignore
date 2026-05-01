@@ -1,0 +1,15 @@
+# Editors
+.vscode/
+.idea/
+.DS_Store
+
+# Drafts / personal
+drafts/
+*.draft.md
+
+# Secrets — never commit
+.env
+.env.*
+*.key
+*.pem
+config.local.*

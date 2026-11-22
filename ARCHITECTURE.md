@@ -8,30 +8,29 @@
                     │                 articles,     │
                     │                 YouTube       │
                     │  Voice bot    ← voice memos   │
-                    │  Agent bot    ← queries       │
                     └───────────────┬───────────────┘
                                     ↓
                           ┌──────── n8n ────────┐
                           │  Bookmark Summary   │
                           │  Voice Notes → Vault│   ← nervous system
                           │  Vault Writer       │
-                          │  Weekly Promote     │
+                          │  Promote · Dream ·  │
+                          │  Digest             │
                           └──────────┬──────────┘
                                      ↓
                           ┌─── Vault on VPS ────┐
-                          │  wiki/sources/      │   ← source of truth
-                          │  wiki/entities/     │      plain markdown
-                          │  wiki/concepts/     │
+                          │  wiki/<page>.md     │   ← source of truth
+                          │  wiki/sources/      │      plain markdown
                           │  wiki/learnings/    │
                           └──────────┬──────────┘
                                      ↕  Syncthing (~10s)
                           ┌──────────┴──────────┐
                           │  Mac vault          │   ← Obsidian opens here
-                          └──────────┬──────────┘
-                                     ↑
-                          ┌──────────┴──────────┐
-                          │  Agent (read-only)  │   ← answers via Telegram
-                          │  vault-aware │ writer│
+                          └─────────────────────┘
+
+                          ┌─────────────────────┐
+                          │  Claude Code on VPS │   ← questions, from
+                          │  (grep over vault)  │      the phone
                           └─────────────────────┘
 ```
 
@@ -50,14 +49,14 @@ Telegram is the lowest-friction capture surface available. No app to open, no fo
 
 ### Routing layer — n8n
 
-Four core workflows:
+Core workflows:
 
-- **Bookmark Summariser** — receives URL → branches on tweet/article/YouTube → fetches content (fxtwitter / Jina Reader / supadata.ai) → summarises via OpenRouter → writes markdown via Vault Writer.
+- **Bookmark Summariser** — receives URL → branches on tweet/article/YouTube → fetches content (fxtwitter / Jina Reader / supadata.ai) → summarises via OpenRouter → writes markdown via Vault Writer. Text aimed at an AI (prompt injection) is stripped and the source is flagged so later jobs skip it.
 - **Voice Notes → Vault** — receives audio → Whisper transcription (Groq) → categorises via Claude (Todo / Project Idea / Other) → writes markdown + appends to master lists.
-- **Vault Writer** — shared webhook. Validates path against an allow-list regex, SSHes to the VPS, writes the file. Path validation prevents traversal.
-- **Weekly Promote** — Sunday 04:00 cron. Reads new bookmarks, asks Claude to extract entities/concepts/learnings, writes wiki pages with `[[wikilinks]]` back to sources.
+- **Vault Writer** — shared webhook and the only write path for agents. Requires a token header, validates the path against an allow-list regex, SSHes to the VPS, writes the file.
+- **Scheduled jobs** — n8n triggers three scripts on the VPS (see below) and alerts on failure.
 
-n8n cloud or self-hosted both work. Cloud is fine for personal scale.
+Self-hosted n8n on the same VPS. Cloud works too.
 
 ### Storage layer — VPS vault
 
@@ -65,40 +64,33 @@ Plain markdown on disk at `/opt/vault/`. The schema is in [docs/vault-schema.md]
 
 ### Sync layer — Syncthing
 
-VPS `/opt/vault/` ↔ Mac `~/.../vault/`. Real-time, ~10s latency. No git push, no manual sync. Syncthing handles `.git`, `.DS_Store`, and Obsidian workspace files via the ignore list so the two sides don't fight.
+VPS `/opt/vault/` ↔ Mac `~/.../vault/`. Real-time, ~10s latency. No git push, no manual sync. Syncthing ignores `.git`, `.DS_Store`, and Obsidian workspace files so the two sides don't fight.
 
-### Search — QMD
+### Questions — Claude Code on the VPS
 
-QMD ([Jam.dev](https://github.com/jam-dot-dev/qmd)) is installed both on the Mac (for human Obsidian use) and inside the agent container (for semantic search over the vault). Daily re-index cron at 04:00 keeps it fresh.
+Claude Code runs on the same VPS and is reachable from the phone. It reads the vault with plain grep — no embeddings, no search index to keep fresh. At a few thousand markdown files, grep is fast enough and never stale.
 
-### Agent — Hermes (NousResearch)
+An earlier version ran a separate agent with semantic search and its own Telegram bot. It ended up only running fixed scripts on a schedule, which n8n does better, so it was retired.
 
-The agent runs on the VPS, reads the vault read-only, and answers via its own Telegram bot. Two personalities:
+### Scheduled jobs — the wiki maintains itself
 
-- **vault-aware** — pure read. grep + QMD. Best for Q&A over the wiki.
-- **vault-writer** — drafts new pages to a `vault-inbox/` folder mounted read-write. The vault itself stays read-only — you promote drafts manually after review. This avoids the agent silently rewriting your knowledge.
+- **Promote (weekly, Sunday)** — reads new bookmarks, extracts entities, concepts and learnings, writes wiki pages with `[[wikilinks]]` back to sources. A subject gets its own page only once a second source mentions it. Uncertain extractions wait on a review page instead of going in.
+- **Dream (nightly)** — deterministic sweep (broken links, hub index, `status:` backfill, overview stats, orphan pages), then a capped LLM pass over changed pages for cross-links and contradictions. Fills in stubs that several sources mention. Anything needing a human lands in `wiki/outputs/dream-review.md`.
+- **Digest (weekly, Friday)** — a short Telegram summary of what changed and what needs a decision.
 
-### Promotion — weekly cron
-
-The wiki grows itself. Every Sunday, the promote job:
-
-1. Reads new files in `wiki/sources/bookmarks/` and `wiki/sources/voice-notes/` since the last run
-2. Sends them to Claude with a prompt to extract entities, concepts, and learnings
-3. Writes the extracted items as new pages in `wiki/entities/`, `wiki/concepts/`, `wiki/learnings/`
-4. Each new page has `[[wikilinks]]` back to its sources, so Obsidian's graph view actually has shape
+Every job exits non-zero on failure, and n8n turns that into an alert. A job that fails silently is worse than no job.
 
 ## Cost shape
 
 - VPS — pick your size (this runs comfortably on a $10/mo Hostinger box alongside other services)
-- n8n — cloud paid tier or self-hosted free
-- LLM — pay-per-use via OpenRouter. The weekly promote and the per-bookmark summariser are the main spenders. Bookmarks ~$0.001 each on cheap models.
+- n8n — self-hosted free
+- LLM — pay-per-use via OpenRouter, one key, model chosen per job. The per-bookmark summariser and the scheduled jobs are the main spenders.
 - Syncthing — free
-- QMD — free
 
 There are no per-tool subscriptions. No paid Obsidian plugins. The total run-rate scales with how much you ingest.
 
 ## What this is not
 
 - Not a content production system. This is for thinking, not publishing.
-- Not turnkey. Six pieces have to talk to each other; getting them aligned takes a weekend.
-- Not novel pieces. Every component is open source. The assembly is what's rare.
+- Not turnkey. Several pieces have to talk to each other; getting them aligned takes a weekend.
+- Not novel pieces. Every component is off the shelf. The assembly is what's rare.

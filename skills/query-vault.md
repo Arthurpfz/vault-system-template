@@ -10,11 +10,11 @@
 
 1. **Decompose the question** into 2–3 search terms. Pick concrete nouns, not abstract phrases.
 2. **For each term, search in parallel**:
-   - `qmd search "<term>"` — semantic search across the wiki
-   - `grep -rln "<term>" wiki/` — exact match
+   - `grep -rli "<term>" wiki/` — case-insensitive match across the wiki
+   - Try synonyms and the slug form (`llm-wiki`, `llm wiki`). Plain grep over a few thousand markdown files is fast and never stale — no index to rebuild.
 3. **Read the top hits** — open the actual files, not just the search snippets. Search results lie about context.
 4. **Synthesise an answer** that:
-   - Cites specific files: "From `wiki/concepts/llm-wiki-pattern.md`: ..."
+   - Cites specific files: "From `wiki/llm-wiki-pattern.md`: ..."
    - Quotes short passages where useful (≤2 sentences each)
    - Notes contradictions if multiple sources disagree
    - Says "I don't have notes on this" when the vault doesn't cover it — never make up an answer

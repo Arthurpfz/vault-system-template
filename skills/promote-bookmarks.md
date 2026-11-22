@@ -16,10 +16,13 @@
    b. Send to the model with the extraction prompt below
    c. Receive structured output: list of entities, concepts, learnings
 3. **For each extracted item**:
-   - Check if a wiki page already exists (search `wiki/entities/`, `wiki/concepts/`, `wiki/learnings/`)
-   - If yes: append a new bullet to the page citing the new source
-   - If no: create the page with frontmatter, a 1-paragraph summary, and a `Sources:` field listing the source wikilink
-4. **Update `wiki/log.md`** — dated entry with counts (N sources processed, M new entities, K new concepts)
+   - `ambiguous` → don't write it; add it to `wiki/outputs/promote-review.md` for a human
+   - Page already exists (`wiki/<slug>.md`, or `wiki/learnings/<topic>.md`): append a bullet citing the new source
+   - No page, first mention: record it in a mentions file (e.g. `.promote-mentions.json`) and stop
+   - No page, second mention: create the page with frontmatter, a 1-paragraph summary from both sources, and a `Sources:` field listing them
+   - Mark the source done with `promoted_at: YYYY-MM-DD` so reruns skip it
+4. **Update `wiki/log.md`** — dated entry with counts (N sources processed, M new pages, K held for review)
+5. **Exit non-zero on failure** so the scheduler alerts you. Skip sources with `injection_flag: true`.
 
 ## Extraction prompt (sketch)
 
@@ -44,13 +47,12 @@ Do NOT invent items. Only extract what's actually present.
 - `inferred` — implied but not stated
 - `ambiguous` — possibly there, low confidence
 
-Render in markdown as `[inferred]` / `[ambiguous]` suffix. `extracted` renders as nothing (it's the default).
-
-This lets you `grep -rn "\[ambiguous\]" wiki/` later to audit low-confidence content.
+Render `inferred` as an `[inferred]` suffix. `extracted` renders as nothing (it's the default). `ambiguous` never reaches the wiki — it waits on the review page.
 
 ## Quality bar
 
 - Never invent entities or concepts not in the source
 - Same-name items collapse — if "claude code" already exists, append, don't create a new page
+- Page on second mention. A subject named once isn't worth a page yet
 - New pages start short. Aggressive growth happens via subsequent runs adding bullets, not via one fat first-write
 - `Sources:` frontmatter must use real `[[wikilinks]]` — invalid links break the graph view

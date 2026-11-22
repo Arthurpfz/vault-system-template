@@ -7,17 +7,19 @@ The vault is plain markdown on disk. No database, no proprietary format. Obsidia
 ```
 vault/
 ├── wiki/
-│   ├── index.md          ← topic-led entry point (browse here first)
+│   ├── index.md          ← hubs only: topics, projects (browse here first)
+│   ├── overview.md       ← state of the whole wiki
 │   ├── log.md            ← every wiki op, dated
 │   ├── decisions.md      ← architectural / project decisions
 │   ├── roadmap.md        ← open work
+│   ├── <page>.md         ← every entity / concept / project, flat;
+│   │                        its kind is the `type:` field, not a folder
 │   ├── sources/
 │   │   ├── bookmarks/    ← URL bot writes here
 │   │   └── voice-notes/  ← voice bot writes here
-│   ├── entities/         ← people, companies, products
-│   ├── concepts/         ← ideas, frameworks, methodologies
 │   ├── learnings/        ← takeaways aggregated by topic
-│   └── lists/            ← /todos, /projects, /other master lists
+│   ├── lists/            ← /todos, /projects, /other master lists
+│   └── outputs/          ← review pages, filed analyses
 └── raw/                  ← immutable source dumps (never modify)
 ```
 
@@ -29,6 +31,7 @@ Every file has YAML frontmatter at the top:
 ---
 title: Title in plain text
 type: source | entity | concept | learning | project | comparison | output | topic
+status: active | reference | archived | stub
 created: 2026-04-27
 updated: 2026-04-27
 tags: [bookmark, ai]
@@ -37,7 +40,7 @@ author: ...                    # for sources only
 ---
 ```
 
-The `type:` field is canonical. Any future "flat vault" refactor uses `type:` as the type carrier instead of folder location, so wikilinks survive a reorganisation.
+The `type:` field is canonical. Pages live flat in `wiki/`; only inbox-style inputs (`sources/`, `lists/`, `learnings/`, `outputs/`) keep folders. Reclassifying a page is a one-line edit and no wikilink breaks.
 
 ## Wikilink relationships
 
@@ -85,14 +88,16 @@ A few paragraphs of LLM-generated summary.
 </details>
 ```
 
-Source files are write-once. They're the historical record of what was captured. Don't edit them after creation — the weekly promote depends on them being immutable input.
+Source files are write-once. They're the historical record of what was captured. Don't edit them after creation — the weekly promote depends on them being immutable input. The scheduled jobs only add a few frontmatter fields (`promoted_at`, `Mentions:` links to the pages a source fed).
+
+A source with `injection_flag: true` contained text aimed at an AI (the passage was removed at capture). Jobs skip it until a human clears it.
 
 ## Promoted pages (the wiki proper)
 
-`wiki/entities/`, `wiki/concepts/`, `wiki/learnings/` are written by the weekly promote job (and occasionally hand-edited). Their format is open — there's no rigid template — but they should:
+Flat `wiki/<page>.md` pages and `wiki/learnings/` are written by the weekly promote job and kept tidy by the nightly dream job (and occasionally hand-edited). Their format is open — there's no rigid template — but they should:
 
 - Cite their sources via `[[wikilinks]]` to `sources/...` files
-- Use confidence tagging if generated: `extracted` | `inferred` | `ambiguous`
+- Use confidence tagging if generated: `extracted` | `inferred` (`ambiguous` items go to a review page, not the wiki)
 - Stay short and aggressively link rather than restate
 
 ## File naming
@@ -116,17 +121,15 @@ If the writer is an n8n Vault Writer webhook (recommended), it should validate e
 ```
 wiki/sources/bookmarks/[a-z0-9-]+\.md
 wiki/sources/voice-notes/[a-z0-9-]+\.md
-wiki/entities/[a-z0-9-]+\.md
-wiki/concepts/[a-z0-9-]+\.md
 wiki/learnings/[^/]+\.md
 wiki/lists/(todo|project-ideas|other)\.md
 ```
 
-Deny everything else by default. This blocks path traversal and stops the agent from accidentally writing into `raw/` or the wiki root.
+Deny everything else by default, and require a token header on the webhook. This blocks path traversal and stops an agent from writing into `raw/` or over wiki pages. The scheduled jobs run on the VPS and write to disk directly; they're trusted code, not agents.
 
 ## Index and log
 
-- **`wiki/index.md`** is topic-led. The "By Topic" section comes first (e.g. AI, finance, learning, triathlon), with inline links into entities/concepts. The flat type-grouped catalog comes after.
+- **`wiki/index.md`** lists hubs only: topics, projects, outputs, learnings. Entity, concept and source pages are not listed — a full catalog grew past 200 KB and nobody read it. Find pages with search or a dashboard.
 - **`wiki/log.md`** records every wiki operation: ingestion runs, promotes, lints. Most-recent first. Useful for "what did I ingest last Friday?" queries.
 - **`wiki/decisions.md`** logs architectural decisions across the system. Not just for the vault — for everything in the broader infra. Most-recent first.
 - **`wiki/roadmap.md`** lists open work. When something gets done, it moves to `decisions.md` with a dated entry.

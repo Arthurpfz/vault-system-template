@@ -18,9 +18,9 @@
    - Remove filler ("the article discusses how...")
    - Keep specific numbers, names, claims
 3. **Discovery pass** — extract 3–5 key concepts/entities. For each:
-   - `qmd search "<concept>"` to find existing pages
+   - `grep -rli "<concept>" wiki/` to find existing pages
    - Note candidate wikilinks
-4. **Add wikilinks** — inline-link aggressively in the summary body. If a concept already has a wiki page, link it. If it doesn't, do *not* create a stub — let the weekly promote handle that.
+4. **Add wikilinks** — inline-link aggressively in the summary body. If a concept already has a wiki page, link it. If it doesn't, do *not* create a stub — the weekly promote creates a page once a second source mentions it.
 5. **Update frontmatter** — add `tags`, ensure `created` and `type: source` are set
 6. **Add `## See Also`** at the bottom with at least 2 verified `[[wikilinks]]` to existing pages (entities, concepts, related sources)
 

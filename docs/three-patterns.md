@@ -31,21 +31,29 @@ Telegram bots remove the friction:
 
 The vault grows whether you "did your capture" today or not. Reading is still human — you open Obsidian when you want to think — but the system doesn't depend on your discipline.
 
-## 3. Promote weekly
+## 3. Jobs maintain, humans review
 
-The wiki grows itself.
-
-Every Sunday, a cron job reads new source files (bookmarks, voice notes), asks an LLM to extract entities/concepts/learnings, and writes them as new wiki pages with `[[wikilinks]]` back to sources.
+The wiki grows and cleans itself.
 
 ```
-Mon-Sat:  ingest → wiki/sources/   (raw captures pile up)
-Sun 04:00: promote                  (LLM extracts; new pages appear)
-Mon:      wake up, browse new pages (agent did the work overnight)
+Mon-Sat:   ingest → wiki/sources/    (captures pile up)
+Nightly:   dream                     (fix links, index, orphans, fill stubs)
+Sunday:    promote                   (LLM extracts; new pages appear)
+Friday:    digest                    (what changed, what needs you)
 ```
 
-This is the loop that turns a notes folder into a thinking system. Without promotion, you have a pile of bookmarks. With it, you have an entity graph that grows whether you're paying attention or not.
+**Promote** reads new sources, extracts entities/concepts/learnings, and writes them as wiki pages with `[[wikilinks]]` back to sources. Two guards keep it from flooding the wiki:
 
-The key constraint: promotion only writes *new* pages, never modifies existing ones (except to add `[[wikilinks]]` from new sources). This is a one-way ratchet — knowledge accumulates, never deletes itself. Manual lint passes handle deduplication separately.
+- **Page on second mention.** A subject seen once waits in a mentions file. It gets a page only when a second source names it. One-off names stop piling up as empty stubs.
+- **Uncertain items wait for review.** Anything the model tags `ambiguous` goes to a review page instead of the wiki.
+
+**Dream** is the nightly upkeep: broken links, hub index, overview stats, orphan detection, then a capped LLM pass for cross-links and contradictions. It fills in stubs that several sources mention, using only those sources.
+
+**Digest** is the weekly summary to your phone: what changed, what's waiting on a decision.
+
+This is the loop that turns a notes folder into a thinking system. Without it, you have a pile of bookmarks. With it, you have an entity graph that grows and stays tidy whether you're paying attention or not.
+
+The human's job shrinks to one thing: clearing the review pages. Jobs never resolve a judgment call on their own.
 
 ## What these three have in common
 
